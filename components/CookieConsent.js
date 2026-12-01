@@ -78,8 +78,8 @@ export default function CookieConsent() {
   return (
     <div className="cookie-banner" role="region" aria-label="Cookie choice">
       <p>
-        I&rsquo;d like to use Google Analytics cookies to see how people use this website. They are
-        only set if you accept. <Link href="/privacy/">Privacy notice</Link>
+        Allow Google Analytics cookies to see how people use this website? They are only set if
+        you accept. <Link href="/privacy/">Privacy notice</Link>
       </p>
       <div className="cookie-actions">
         <button type="button" className="btn btn-ghost" onClick={() => choose('denied')}>Reject</button>
