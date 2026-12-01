@@ -2,26 +2,39 @@ name: Refresh Google review count
 
 # Reads the current Google rating + review count from the public Google Maps listing
 # (headless Chromium, see scripts/refresh-reviews.py) and commits data/reviews.json
-# when it changes. The push then auto-builds on Netlify. On a failed read the file is
-# left untouched (last-good stays live) BUT the run fails, so GitHub emails the owner.
-# No API key or secret needed.
+# when it changes. The push then auto-builds on Netlify. No API key or secret needed.
+#
+# When the run goes red (GitHub emails the owner):
+#   * at once, if the read breaks for any reason other than a Google bot block
+#     (page changed shape, wrong listing, bad number): that needs a code fix;
+#   * if Google has blocked every daily read for STALE_DAYS days in a row.
+# A single day's Google block (it refuses some GitHub datacenter IPs now and then,
+# e.g. 2026-11-30) is only a yellow warning: tomorrow's run gets a fresh runner/IP,
+# and the site keeps showing the last good number meanwhile.
+#
+# "Last good read" = the newest `reviews-last-ok` artifact, uploaded by every
+# successful read (no commit needed, so no extra Netlify builds).
 
 on:
   workflow_dispatch:        # manual runs
   schedule:
-    - cron: '0 7 * * 1'     # weekly, Mondays 07:00 UTC
+    - cron: '17 6 * * *'    # daily ~06:17 UTC (GitHub may start it late)
 
 permissions:
   contents: write           # allow the job to push the updated reviews.json
+  actions: read             # look up when the last good read was
 
 concurrency:
   group: refresh-reviews
   cancel-in-progress: false
 
+env:
+  STALE_DAYS: 7
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -33,17 +46,57 @@ jobs:
         run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
 
       - name: Refresh reviews.json
-        run: python scripts/refresh-reviews.py --out data/reviews.json
+        id: read
+        run: |
+          set +e
+          python scripts/refresh-reviews.py --out data/reviews.json
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          # 2 = Google blocked this runner; judged in the next step, not here.
+          if [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ]; then exit 0; fi
+          exit "$rc"
 
-      - name: Upload debug files on failure
-        if: failure()
+      - name: If Google blocked us, fail only when the last good read is too old
+        if: steps.read.outputs.rc == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=reviews-last-ok&per_page=100" \
+                   --jq '[.artifacts[] | select(.expired | not) | .created_at] | max // empty')
+          if [ -z "$last" ]; then
+            echo "::error::Google blocked the read and there is no record of a good read at all."
+            exit 1
+          fi
+          age_days=$(( ( $(date -u +%s) - $(date -u -d "$last" +%s) ) / 86400 ))
+          if [ "$age_days" -ge "$STALE_DAYS" ]; then
+            echo "::error::Google has blocked every read since $last ($age_days days). The site still shows the last good number, but it may be out of date."
+            exit 1
+          fi
+          echo "::warning::Google blocked today's read (bot check on this runner's IP). Last good read $last ($age_days days ago); will retry tomorrow. No action needed unless this repeats for $STALE_DAYS days."
+
+      - name: Upload debug files
+        if: failure() || steps.read.outputs.rc == '2'
         uses: actions/upload-artifact@v4
         with:
           name: reviews-debug
           path: reviews-debug.*
           if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Record a good read
+        if: steps.read.outputs.rc == '0'
+        run: date -u +%FT%TZ > last-ok.txt
+
+      - name: Upload good-read marker
+        if: steps.read.outputs.rc == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviews-last-ok
+          path: last-ok.txt
+          retention-days: 30
 
       - name: Commit if the number changed
+        if: steps.read.outputs.rc == '0'
         run: |
           if git diff --quiet -- data/reviews.json; then
             echo "No change — reviews.json is already current."
