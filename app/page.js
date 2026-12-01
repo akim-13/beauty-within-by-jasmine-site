@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Nav from '@/components/Nav';
 import ContactForm from '@/components/ContactForm';
+import CookieSettingsButton from '@/components/CookieSettingsButton';
 import PathFork from '@/components/PathFork';
 import Reveal, { Stars, Quote } from '@/components/Reveal';
 import {
@@ -519,7 +520,7 @@ export default function Home() {
           </div>
           <div className="footer-bottom">
             <span>© {2026} Beauty Within by Jasmine. All rights reserved.</span>
-            <span>Training &amp; treatment details available on enquiry. · <Link href="/privacy/">Privacy</Link></span>
+            <span>Training &amp; treatment details available on enquiry. · <Link href="/privacy/">Privacy</Link> · <CookieSettingsButton /></span>
           </div>
         </div>
       </footer>

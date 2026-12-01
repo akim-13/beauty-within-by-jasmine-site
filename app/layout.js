@@ -1,5 +1,6 @@
 import { Playfair_Display, Inter } from 'next/font/google';
 import './globals.css';
+import CookieConsent from '@/components/CookieConsent';
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -43,10 +44,8 @@ export const viewport = {
   themeColor: '#1C1611',
 };
 
-// GA4 is gated on NEXT_PUBLIC_GA_ID. Static export inlines env vars at build time,
-// so when the id is set the tags are baked into the HTML, and when it is unset
-// nothing renders at all (no empty tags shipped to production).
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+// GA4 (NEXT_PUBLIC_GA_ID) loads only after the visitor accepts cookies: see
+// components/CookieConsent.js. Nothing from Google Analytics is in the static HTML.
 
 export default function RootLayout({ children }) {
   return (
@@ -54,34 +53,11 @@ export default function RootLayout({ children }) {
       <head>
         {/* Agent-readable site guide (llms.txt). */}
         <link rel="describedby" href="/llms.txt" />
-        {GA_ID && (
-          <>
-            <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
-            <script
-              dangerouslySetInnerHTML={{
-                __html: `
-                  window.dataLayer = window.dataLayer || [];
-                  function gtag(){dataLayer.push(arguments);}
-                  gtag('js', new Date());
-                  gtag('config', '${GA_ID}');
-                  document.addEventListener('click', function (e) {
-                    var a = e.target.closest && e.target.closest('a[href]');
-                    if (!a) return;
-                    var h = a.getAttribute('href');
-                    if (!h) return;
-                    if (h.indexOf('tel:') === 0) {
-                      gtag('event', 'phone_call_click', { link_url: h });
-                    } else if (h.indexOf('cal.com') !== -1) {
-                      gtag('event', 'booking_click', { link_url: h });
-                    }
-                  });
-                `,
-              }}
-            />
-          </>
-        )}
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <CookieConsent />
+      </body>
     </html>
   );
 }

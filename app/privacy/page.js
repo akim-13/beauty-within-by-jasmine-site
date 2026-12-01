@@ -1,9 +1,11 @@
 import Nav from '@/components/Nav';
+import CookieSettingsButton from '@/components/CookieSettingsButton';
 
 /*
   PRIVACY NOTICE (UK GDPR) — website only. Facts are limited to what the site
   actually does: Netlify Forms enquiry form, Google Analytics 4, embedded Google
-  Map, phone/email contact. No consent banner exists: do not claim one. No
+  Map, phone/email contact. Google Analytics runs only after the visitor accepts the
+  cookie banner (components/CookieConsent.js); the embedded map is NOT behind it. No
   prices. Update "Last updated" whenever the content changes.
 */
 
@@ -35,7 +37,7 @@ export default function Privacy() {
       <section className="section">
         <div className="container">
           <div className="prose">
-            <p><strong>Last updated: 28 October 2026</strong></p>
+            <p><strong>Last updated: 1 December 2026</strong></p>
 
             <h2>Who I am</h2>
             <p>
@@ -75,18 +77,14 @@ export default function Privacy() {
 
             <h2>Google Analytics</h2>
             <p>
-              This website uses Google Analytics 4 to understand how the site is used. It sets
-              cookies (such as <code>_ga</code>) and measures things like the pages visited, your
-              device and browser type and your approximate location. Google may process this data on
-              servers outside the UK.
+              This website uses Google Analytics 4 to understand how the site is used, but only if you
+              click &ldquo;Accept&rdquo; on the cookie banner. If you accept, it sets cookies (such as{' '}
+              <code>_ga</code>) and measures things like the pages visited, your device and browser type
+              and your approximate location. Google may process this data on servers outside the UK. If
+              you reject, Google Analytics is not loaded and none of its cookies are set.
             </p>
             <p>
-              You can block cookies in your browser settings, or install Google&rsquo;s opt-out browser
-              add-on (
-              <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">
-                tools.google.com/dlpage/gaoptout
-              </a>
-              ) to stop Google Analytics collecting data about your visits.
+              You can change your choice at any time: <CookieSettingsButton>change cookie settings</CookieSettingsButton>.
             </p>
 
             <h2>The embedded Google Map</h2>

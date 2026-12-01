@@ -702,3 +702,16 @@ img { display: block; max-width: 100%; }
   .pf::after { opacity: 1; }
   .pf .cap { opacity: 1; transform: none; }
 }
+
+/* ---------- Cookie banner (components/CookieConsent.js) ---------- */
+.cookie-banner { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 90; max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 20px; background: var(--cream); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 22px; box-shadow: 0 24px 60px -30px rgba(34,27,21,0.55); font-size: 0.94rem; line-height: 1.55; }
+.cookie-banner p { margin: 0; flex: 1; }
+.cookie-banner a { color: var(--ink); text-decoration: underline; }
+.cookie-actions { display: flex; gap: 10px; flex-shrink: 0; }
+.cookie-actions .btn { padding: 12px 20px; font-size: 12px; }
+@media (max-width: 640px) {
+  .cookie-banner { flex-direction: column; align-items: stretch; gap: 14px; }
+  .cookie-actions .btn { flex: 1; justify-content: center; }
+}
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.footer-bottom .link-button { color: var(--gold-2); text-decoration: none; }
